@@ -6,5 +6,9 @@
   "allWorkspaces": "All workspaces",
   "empty": "No open windows",
   "hintCurrent": "Enter: open · Del: close · Tab: all workspaces · Esc: cancel",
-  "hintAll": "Enter: open · Del: close · Tab: current workspace · Esc: cancel"
+  "hintAll": "Enter: open · Del: close · Tab: current workspace · Esc: cancel",
+  "confirmTitle": "Close window?",
+  "confirmBody": "A session is still running in this window. All terminal sessions in it will be terminated.",
+  "cancel": "Cancel",
+  "confirmClose": "Close"
 }

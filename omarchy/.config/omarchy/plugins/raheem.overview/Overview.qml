@@ -46,6 +46,8 @@ Item {
   property color cardBackground: Commons.Color.menu.background
   property color selectedBackground: Commons.Color.menu.selectedBackground
   property color selectedText: Commons.Color.menu.selectedText
+  // The close button turns this colour under the pointer.
+  property color urgent: Commons.Color.urgent
   readonly property int cornerRadius: Style.cornerRadius
   property string fontFamily: Style.font.menuFamily
 
@@ -68,6 +70,14 @@ Item {
       if (match) return parseInt(match[1])
     }
     return -1
+  }
+
+  function hasTag(ipc, tag) {
+    var tags = ipc && ipc.tags ? ipc.tags : []
+    for (var i = 0; i < tags.length; i++) {
+      if (String(tags[i]).replace(/\*$/, "") === tag) return true
+    }
+    return false
   }
 
   // Every window, with the screen and workspace it belongs to and where it
@@ -108,6 +118,7 @@ Item {
         workspaceId: workspaceId,
         minimized: minimized,
         onScreen: onScreen && !!ipc.at && !!ipc.size,
+        terminal: root.hasTag(ipc, "terminal"),
         at: ipc.at || [0, 0],
         size: ipc.size || [0, 0]
       })
@@ -226,6 +237,11 @@ Item {
 
   function close() {
     if (!root.opened) return
+    // The terminal's own question is answered with no, so the window isn't
+    // left waiting behind the overview.
+    if (root.confirmAddress) root.answerConfirm(false)
+    root.pendingClose = ""
+    pendingCloseTimer.stop()
     root.frozenWindows = root.liveWindows
     root.opened = false
     root.animateTo(0, 170)
@@ -284,8 +300,64 @@ Item {
     Hyprland.dispatch("hl.dsp.window.alter_zorder({ mode = \"top\", " + target + " })")
   }
 
+  // A terminal with something still running asks before it closes, in a
+  // dialog inside its own window, which the overview covers. So when a
+  // terminal is still there a moment after being asked to close, the overview
+  // asks instead and passes the answer on to it as keys: Escape for no, Tab
+  // and Enter (from Cancel over to Close) for yes.
+  property string pendingClose: ""
+  property string confirmAddress: ""
+  property string confirmChoice: "close"
+
+  Timer {
+    id: pendingCloseTimer
+    interval: 450
+    onTriggered: {
+      var address = root.pendingClose
+      root.pendingClose = ""
+      if (!root.opened || !address || !root.byAddress[address]) return
+      root.confirmChoice = "close"
+      root.confirmAddress = address
+    }
+  }
+
+  Timer {
+    id: confirmEnterTimer
+    property string target: ""
+    interval: 120
+    onTriggered: root.sendKey(target, "Return")
+  }
+
+  // The window answered or went on its own: the question goes with it.
+  onByAddressChanged: {
+    if (root.confirmAddress && !root.byAddress[root.confirmAddress]) root.confirmAddress = ""
+  }
+
+  function sendKey(address, key) {
+    if (!address) return
+    Hyprland.dispatch("hl.dsp.send_shortcut({ mods = \"\", key = \"" + key + "\", window = \"address:" + address + "\" })")
+  }
+
+  function answerConfirm(closeIt) {
+    var address = root.hyprAddress({ address: root.confirmAddress })
+    root.confirmAddress = ""
+    if (!address) return
+    if (closeIt) {
+      root.sendKey(address, "Tab")
+      confirmEnterTimer.target = address
+      confirmEnterTimer.restart()
+    } else {
+      root.sendKey(address, "Escape")
+    }
+  }
+
   function closeWindow(window) {
-    if (window && window.wayland) window.wayland.close()
+    if (!window || !window.wayland || root.confirmAddress) return
+    window.wayland.close()
+    if (window.terminal && root.hyprAddress(window)) {
+      root.pendingClose = window.address
+      pendingCloseTimer.restart()
+    }
   }
 
   // Keyboard moves on the screen it opened on: left and right in reading
@@ -430,6 +502,21 @@ Item {
         Keys.onPressed: function(event) {
           var key = Util.readingKey(event)
           var current = root.byAddress[root.selectedAddress]
+          if (root.confirmAddress) {
+            if (event.key === Qt.Key_Escape || event.key === Qt.Key_N) {
+              root.answerConfirm(false)
+            } else if (event.key === Qt.Key_Y) {
+              root.answerConfirm(true)
+            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab
+                       || key === Qt.Key_Left || key === Qt.Key_Right
+                       || event.key === Qt.Key_H || event.key === Qt.Key_L) {
+              root.confirmChoice = root.confirmChoice === "close" ? "cancel" : "close"
+            } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+              root.answerConfirm(root.confirmChoice === "close")
+            }
+            event.accepted = true
+            return
+          }
           if (event.key === Qt.Key_Escape || event.key === Qt.Key_Q) {
             root.dismiss()
           } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
@@ -499,6 +586,11 @@ Item {
           readonly property var info: root.byAddress[modelData] || null
           readonly property var slot: surface.layout.slots[modelData] || { x: 0, y: 0 }
           readonly property bool hasCursor: root.cursorActive && modelData === root.selectedAddress
+          // Under the pointer, the card or its close button; only then, and
+          // once the cards have landed, the close button shows.
+          readonly property bool hovered: cardArea.containsMouse || closeArea.containsMouse
+          readonly property bool showClose: hovered && root.settled
+          readonly property real closeSize: Math.max(Style.space(26), Math.min(Style.space(34), surface.thumbHeight * 0.16))
 
           // The grid place, gliding there when the view changes.
           property real slotX: slot.x
@@ -604,6 +696,9 @@ Item {
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.margins: Style.space(8)
+                // Steps aside for the close button while it shows.
+                anchors.rightMargin: card.showClose ? Style.space(16) + card.closeSize : Style.space(8)
+                Behavior on anchors.rightMargin { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
                 radius: height / 2
                 color: root.selectedBackground
                 width: badge.implicitWidth + Style.space(16)
@@ -653,6 +748,7 @@ Item {
           }
 
           MouseArea {
+            id: cardArea
             anchors.fill: parent
             enabled: root.opened
             hoverEnabled: true
@@ -665,6 +761,216 @@ Item {
             onClicked: function(mouse) {
               if (mouse.button === Qt.MiddleButton) root.closeWindow(card.info)
               else root.activate(card.info)
+            }
+          }
+
+          // The close button, in the thumbnail's top right corner, shown only
+          // while the pointer is over the card.
+          Rectangle {
+            id: closeButton
+            x: card.width - width - Style.space(8)
+            y: Style.space(8)
+            width: card.closeSize
+            height: width
+            radius: width / 2
+            color: closeArea.containsMouse
+              ? root.urgent
+              : Qt.rgba(root.cardBackground.r, root.cardBackground.g, root.cardBackground.b, 0.9)
+            border.width: Math.max(1, Style.space(1))
+            border.color: closeArea.containsMouse ? root.urgent : root.border
+            opacity: card.showClose ? 1 : 0
+            visible: opacity > 0
+            scale: closeArea.pressed ? 0.9 : (card.showClose ? 1 : 0.8)
+            Behavior on opacity { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: Style.duration(100) } }
+
+            // The X, drawn as two crossed bars so it stays crisp at any size.
+            Repeater {
+              model: [45, -45]
+              delegate: Rectangle {
+                required property real modelData
+                anchors.centerIn: parent
+                width: closeButton.width * 0.44
+                height: Math.max(2, Math.round(closeButton.width * 0.08))
+                radius: height / 2
+                rotation: modelData
+                antialiasing: true
+                color: closeArea.containsMouse ? root.cardBackground : root.foreground
+              }
+            }
+
+            MouseArea {
+              id: closeArea
+              anchors.fill: parent
+              enabled: root.opened && card.showClose
+              hoverEnabled: true
+              acceptedButtons: Qt.LeftButton
+              cursorShape: Qt.PointingHandCursor
+              onClicked: root.closeWindow(card.info)
+            }
+          }
+        }
+      }
+
+      // While a terminal waits for an answer everything else dims and holds
+      // still; a click beside the question answers no.
+      Rectangle {
+        anchors.fill: parent
+        z: 10
+        color: Qt.rgba(0, 0, 0, 0.45)
+        opacity: root.confirmAddress ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+
+        MouseArea {
+          anchors.fill: parent
+          enabled: root.confirmAddress !== ""
+          acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+          onClicked: root.answerConfirm(false)
+        }
+      }
+
+      // The terminal's question, asked over its card on the screen it is on.
+      Rectangle {
+        id: confirmDialog
+        z: 20
+
+        readonly property var slot: root.confirmAddress ? (surface.layout.slots[root.confirmAddress] || null) : null
+        readonly property var info: root.confirmAddress ? (root.byAddress[root.confirmAddress] || null) : null
+        readonly property real margin: Style.space(24)
+
+        visible: !!slot
+        onVisibleChanged: if (visible) confirmAppear.restart()
+
+        width: Math.min(Style.space(440), surface.width - 2 * margin)
+        height: confirmContent.implicitHeight + 2 * Style.space(24)
+        x: slot ? Math.max(margin, Math.min(surface.width - width - margin, slot.x + surface.cardWidth / 2 - width / 2)) : 0
+        y: slot ? Math.max(margin, Math.min(surface.height - height - margin, slot.y + surface.thumbHeight / 2 - height / 2)) : 0
+        radius: Math.max(root.cornerRadius, Style.space(10))
+        color: root.cardBackground
+        border.width: Math.max(1, Style.space(1))
+        border.color: root.activeBorder
+
+        ParallelAnimation {
+          id: confirmAppear
+          NumberAnimation { target: confirmDialog; property: "opacity"; from: 0; to: 1; duration: Style.duration(160); easing.type: Easing.OutCubic }
+          NumberAnimation { target: confirmDialog; property: "scale"; from: 0.94; to: 1; duration: Style.duration(160); easing.type: Easing.OutCubic }
+        }
+
+        // Clicks on the dialog stay on it.
+        MouseArea {
+          anchors.fill: parent
+          acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        }
+
+        Column {
+          id: confirmContent
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.top: parent.top
+          anchors.margins: Style.space(24)
+          spacing: Style.space(12)
+
+          Row {
+            width: parent.width
+            spacing: Style.space(8)
+
+            Image {
+              width: Style.font.body + Style.space(4)
+              height: width
+              sourceSize: Qt.size(width, height)
+              source: confirmDialog.info ? root.iconFor(confirmDialog.info.appId) : ""
+              asynchronous: true
+              anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+              textFormat: Text.PlainText
+              width: parent.width - Style.font.body - Style.space(12)
+              text: confirmDialog.info ? (confirmDialog.info.title || confirmDialog.info.appId) : ""
+              color: root.foreground
+              opacity: 0.7
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.bodySmall
+              elide: Text.ElideRight
+              anchors.verticalCenter: parent.verticalCenter
+            }
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            width: parent.width
+            text: strings.t("confirmTitle")
+            color: root.foreground
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.subtitle
+            font.bold: true
+            wrapMode: Text.Wrap
+          }
+
+          Text {
+            textFormat: Text.PlainText
+            width: parent.width
+            text: strings.t("confirmBody")
+            color: root.foreground
+            opacity: 0.85
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.body
+            wrapMode: Text.Wrap
+          }
+
+          Item { width: 1; height: Style.space(4) }
+
+          Row {
+            id: confirmButtons
+            width: parent.width
+            spacing: Style.space(10)
+
+            Repeater {
+              model: [
+                { choice: "cancel", label: strings.t("cancel") },
+                { choice: "close", label: strings.t("confirmClose") }
+              ]
+
+              delegate: Rectangle {
+                id: confirmButton
+                required property var modelData
+                readonly property bool selected: root.confirmChoice === modelData.choice
+                readonly property bool destructive: modelData.choice === "close"
+
+                width: (confirmButtons.width - confirmButtons.spacing) / 2
+                height: buttonLabel.implicitHeight + Style.space(18)
+                radius: Math.max(root.cornerRadius, Style.space(8))
+                color: buttonArea.containsMouse || selected
+                  ? (destructive ? Qt.rgba(root.urgent.r, root.urgent.g, root.urgent.b, 0.22) : root.selectedBackground)
+                  : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06)
+                border.width: selected ? Math.max(2, Style.space(2)) : Math.max(1, Style.space(1))
+                border.color: selected ? (destructive ? root.urgent : root.activeBorder) : root.border
+                scale: buttonArea.pressed ? 0.97 : 1
+                Behavior on color { ColorAnimation { duration: Style.duration(100) } }
+                Behavior on scale { NumberAnimation { duration: Style.duration(90) } }
+
+                Text {
+                  id: buttonLabel
+                  textFormat: Text.PlainText
+                  anchors.centerIn: parent
+                  text: confirmButton.modelData.label
+                  color: confirmButton.destructive ? root.urgent : root.foreground
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  font.bold: true
+                }
+
+                MouseArea {
+                  id: buttonArea
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onEntered: root.confirmChoice = confirmButton.modelData.choice
+                  onClicked: root.answerConfirm(confirmButton.destructive)
+                }
+              }
             }
           }
         }

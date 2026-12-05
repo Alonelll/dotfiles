@@ -6,5 +6,9 @@
   "allWorkspaces": "Alle Workspaces",
   "empty": "Keine offenen Fenster",
   "hintCurrent": "Enter: öffnen · Entf: schließen · Tab: alle Workspaces · Esc: abbrechen",
-  "hintAll": "Enter: öffnen · Entf: schließen · Tab: aktueller Workspace · Esc: abbrechen"
+  "hintAll": "Enter: öffnen · Entf: schließen · Tab: aktueller Workspace · Esc: abbrechen",
+  "confirmTitle": "Fenster schließen?",
+  "confirmBody": "In diesem Fenster läuft noch eine Sitzung. Alle Terminal-Sitzungen darin werden beendet.",
+  "cancel": "Abbrechen",
+  "confirmClose": "Schließen"
 }
