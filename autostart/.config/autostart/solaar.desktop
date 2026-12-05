@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Solaar
+Comment=Logitech-Geräte (Daumentaste -> Fensterübersicht)
+Exec=solaar --window=hide
+Icon=solaar
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "raheem.gpu-temp",
+  "name": "GPU Temperatur",
+  "version": "1.0.0",
+  "author": "raheem",
+  "description": "Zeigt die Temperatur der NVIDIA-GPU in der Leiste",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "GPU Temperatur",
+    "description": "Zeigt die Temperatur der NVIDIA-GPU in der Leiste",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "raheem.overview",
+  "name": "Fensterübersicht",
+  "version": "1.0.0",
+  "author": "raheem",
+  "description": "Shows every open window, minimized ones included, like macOS Mission Control",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Overview.qml"
+  },
+  "keepLoaded": true
+}

@@ -1,0 +1,105 @@
+# Dynamic theme colors
+# config-file = ?"~/.local/state/omarchy/current/theme/ghostty.conf"
+
+# font-family = JetBrainsMonoNL NFM  Italic
+# font-family = Iosevka Nerd Font
+# font-family = SFMono Nerd Font 
+# font-family = FiraCode Nerd Font Mono Bold
+# font-size = 16
+# theme = Night Lion v2
+# theme = Bright Lights
+# font-feature = -calt
+# font-family = "UbuntuMono Nerd Font Mono"
+# font-family-bold = "FiraMono Nerd Font Mono Bold"
+# font-family-italic = "FiraMono Nerd Font Mono Medium"
+# font-family-bold-italic = "FiraMono Nerd Font Mono Regular"
+
+
+
+# font
+font-size = 12
+# font-family-italic = JetBrainsMono Nerd Font Mono
+font-family = UbuntuMono Nerd Font
+font-feature = liga, calt
+font-thicken = false
+font-synthetic-style = italic
+font-style-italic = true
+
+
+# theme = Cutie Pro 
+theme = Kanagawa Dragon
+# theme = Dark Modern
+# theme = Rose Pine
+shell-integration-features = no-cursor,sudo,no-title
+cursor-style = block
+cursor-style-blink = false
+adjust-cell-height = 35%
+background-opacity = 0.77
+# background-blur-radius = 0.55
+
+mouse-hide-while-typing = true
+mouse-scroll-multiplier = 2
+
+# Shaders 
+# custom-shader = shaders/bettercrt.glsl
+# custom-shader = shaders/cursor_smear.glsl
+# custom-shader = shaders/bloom.glsl
+
+# window
+window-padding-balance = true 
+window-save-state = always
+# macos-titlebar-style=transparent
+# macos-titlebar-style=hidden
+# window-colorspace = "display-p3"
+# background = 1C2021
+# foreground = d4be98
+window-vsync = true
+# window-padding-x = 8
+# window-padding-y = 8
+window-padding-balance = true
+
+
+# keybindings (Linux/Omarchy: ctrl+shift+s als Leader statt cmd+s)
+keybind = ctrl+shift+s>r=reload_config
+keybind = ctrl+shift+s>x=close_surface
+keybind = ctrl+shift+s>n=new_window
+
+# tabs
+keybind = ctrl+shift+s>c=new_tab
+keybind = ctrl+shift+s>shift+l=next_tab
+keybind = ctrl+shift+s>shift+h=previous_tab
+keybind = ctrl+shift+s>comma=move_tab:-1
+keybind = ctrl+shift+s>period=move_tab:1
+
+# quick tab switch
+keybind = ctrl+shift+s>1=goto_tab:1
+keybind = ctrl+shift+s>2=goto_tab:2
+keybind = ctrl+shift+s>3=goto_tab:3
+keybind = ctrl+shift+s>4=goto_tab:4
+keybind = ctrl+shift+s>5=goto_tab:5
+keybind = ctrl+shift+s>6=goto_tab:6
+keybind = ctrl+shift+s>7=goto_tab:7
+keybind = ctrl+shift+s>8=goto_tab:8
+keybind = ctrl+shift+s>9=goto_tab:9
+
+# split
+keybind = ctrl+shift+s>s>r=new_split:right
+keybind = ctrl+shift+s>v=new_split:down
+keybind = ctrl+shift+s>j=goto_split:bottom
+keybind = ctrl+shift+s>k=goto_split:top
+keybind = ctrl+shift+s>h=goto_split:left
+keybind = ctrl+shift+s>l=goto_split:right
+keybind = ctrl+shift+s>z=toggle_split_zoom
+keybind = ctrl+shift+s>e=equalize_splits
+
+# other
+copy-on-select = clipboard
+
+# Fix general slowness on hyprland
+async-backend = epoll
+
+# Send Shift+Enter as CSI-u so TUIs can distinguish it from Enter.
+keybind = shift+enter=csi:13;2u
+
+# Legacy encoding sends Alt+Shift+Enter the same as Alt+Enter; send CSI-u so tmux can match M-S-Enter.
+keybind = alt+shift+enter=csi:13;4u

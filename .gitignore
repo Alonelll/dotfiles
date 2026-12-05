@@ -1,0 +1,27 @@
+# Backups, die Omarchy und Editoren anlegen
+*.bak
+*.bak.*
+*.bak-*
+*.omarchy-upgrade-*
+.DS_Store
+
+# Omarchy: Hintergrundbilder (groß) und Fremd-Plugins (Submodule)
+omarchy/.config/omarchy/backgrounds/
+
+# tmux: TPM und Plugins installiert install.sh / prefix + I
+tmux/.config/tmux/tpm/
+tmux/.config/tmux/tpm_backup/
+tmux/.config/tmux/plugins/
+
+# opencode: Abhängigkeiten und Zugangsdaten
+opencode/.config/opencode/node_modules/
+opencode/.config/opencode/service.json
+
+# Solaar: Gerätezustand, ändert sich ständig (Umleitung setzt install.sh)
+solaar/.config/solaar/config.yaml
+
+# Spicetify: heruntergeladene Custom Apps (Marketplace)
+spicetify/.config/spicetify/CustomApps/
+
+# generierter Cache
+mimeinfo.cache

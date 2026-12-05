@@ -1,0 +1,10 @@
+{
+  "title": "Windows",
+  "minimized": "Minimized",
+  "workspace": "Workspace %1",
+  "current": "%1 (current)",
+  "allWorkspaces": "All workspaces",
+  "empty": "No open windows",
+  "hintCurrent": "Enter: open · Del: close · Tab: all workspaces · Esc: cancel",
+  "hintAll": "Enter: open · Del: close · Tab: current workspace · Esc: cancel"
+}

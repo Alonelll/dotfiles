@@ -1,0 +1,10 @@
+# Run omarchy-restart-xcompose to apply changes
+
+# Include fast emoji access
+include "/usr/share/omarchy/default/xcompose"
+
+# Identification
+<Multi_key> <space> <n> : "rA7 raheem"
+
+# Persönliches (nicht im Repo): E-Mail-Kürzel usw.
+include "%H/.XCompose.local"

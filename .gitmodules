@@ -1,0 +1,6 @@
+[submodule "nvim/.config/nvim"]
+	path = nvim/.config/nvim
+	url = https://github.com/Alonelll/nvimcfg.git
+[submodule "omarchy/.config/omarchy/plugins/burninc0de.dock"]
+	path = omarchy/.config/omarchy/plugins/burninc0de.dock
+	url = https://github.com/burninc0de/burninc0de.dock.git

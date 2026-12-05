@@ -1,0 +1,5 @@
+[tools]
+dotnet = "latest"
+node = "26.13.1"
+
+[settings.upgrade]
